@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">EasyDrop</string>
+
+    <string name="home_this_device_label">This device</string>
+
+    <string name="home_send_title">Send</string>
+    <string name="home_send_subtitle">Share files with a nearby device</string>
+    <string name="home_receive_title">Receive</string>
+    <string name="home_receive_subtitle">Get files from a nearby device</string>
+    <string name="home_devices_title">Nearby Devices</string>
+    <string name="home_devices_subtitle">See devices ready to connect</string>
+    <string name="home_transfer_title">Transfer Activity</string>
+    <string name="home_transfer_subtitle">Track past and ongoing transfers</string>
+
+    <string name="navigate_back">Navigate back</string>
+
+    <string name="coming_soon_title">%1$s is coming soon</string>
+    <string name="coming_soon_message">This part of EasyDrop hasn\'t been built yet. Check back in a future update.</string>
+</resources>
