@@ -22,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cephcoding.easydrop.R
+import com.cephcoding.easydrop.core.designsystem.component.ConfirmationDialog
 import com.cephcoding.easydrop.core.designsystem.component.ErrorState
 import com.cephcoding.easydrop.core.designsystem.component.LoadingState
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
+import com.cephcoding.easydrop.feature.transfer.formatFileSize
 import com.cephcoding.easydrop.permission.rememberLocalNetworkPermissionState
 import org.koin.androidx.compose.koinViewModel
 
@@ -33,10 +35,28 @@ import org.koin.androidx.compose.koinViewModel
 @Composable
 fun ReceiveModeScreen(
     onBack: () -> Unit,
+    onViewTransfers: () -> Unit,
     viewModel: ReceiveModeViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val incomingRequest by viewModel.incomingRequest.collectAsStateWithLifecycle()
     val permissionState = rememberLocalNetworkPermissionState()
+
+    incomingRequest?.let { request ->
+        ConfirmationDialog(
+            title = stringResource(R.string.incoming_transfer_title),
+            message = stringResource(
+                R.string.incoming_transfer_message,
+                request.peerDeviceName,
+                request.metadata.fileName,
+                formatFileSize(request.metadata.sizeBytes)
+            ),
+            confirmLabel = stringResource(R.string.incoming_transfer_accept),
+            dismissLabel = stringResource(R.string.incoming_transfer_reject),
+            onConfirm = { viewModel.acceptIncoming(request.transferId) },
+            onDismiss = { viewModel.rejectIncoming(request.transferId) }
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -61,6 +81,7 @@ fun ReceiveModeScreen(
                 uiState = uiState,
                 onStart = viewModel::startReceiving,
                 onStop = viewModel::stopReceiving,
+                onViewTransfers = onViewTransfers,
                 contentPadding = innerPadding
             )
         }
@@ -72,6 +93,7 @@ private fun ReceiveModeContent(
     uiState: ReceiveModeUiState,
     onStart: () -> Unit,
     onStop: () -> Unit,
+    onViewTransfers: () -> Unit,
     contentPadding: PaddingValues
 ) {
     when (uiState) {
@@ -132,6 +154,8 @@ private fun ReceiveModeContent(
                 style = MaterialTheme.typography.titleLarge
             )
             Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
+            PrimaryButton(text = stringResource(R.string.receive_mode_view_transfers), onClick = onViewTransfers)
+            Spacer(modifier = Modifier.height(EasyDropSpacing.small))
             PrimaryButton(text = stringResource(R.string.receive_mode_stop), onClick = onStop)
         }
     }
