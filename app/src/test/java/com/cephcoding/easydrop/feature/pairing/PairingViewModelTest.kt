@@ -11,6 +11,12 @@ import com.cephcoding.easydrop.core.network.server.PairingInitiateRequest
 import com.cephcoding.easydrop.core.network.server.PairingInitiateResponse
 import com.cephcoding.easydrop.core.network.server.PairingVerifyResponse
 import com.cephcoding.easydrop.core.network.server.StatusResponse
+import com.cephcoding.easydrop.core.transfer.data.TransferRepository
+import com.cephcoding.easydrop.core.transfer.engine.PeerSessionRegistry
+import com.cephcoding.easydrop.core.transfer.model.PeerBinding
+import com.cephcoding.easydrop.core.transfer.model.PeerSession
+import com.cephcoding.easydrop.core.transfer.model.Transfer
+import com.cephcoding.easydrop.core.transfer.model.TransferState
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -59,6 +65,31 @@ class PairingViewModelTest {
         override suspend fun setDeviceDisplayName(name: String) = error("Not used in this test")
     }
 
+    /** Hand-written fake — only the peer-session methods PeerSessionRegistry actually calls are meaningful. */
+    private class FakeTransferRepositoryForPeerSessions : TransferRepository {
+        val upsertedPeerSessions = mutableListOf<PeerSession>()
+
+        override fun observeActive() = error("Not used in this test")
+        override fun observeAll() = error("Not used in this test")
+        override suspend fun find(transferId: String): Transfer? = error("Not used in this test")
+        override suspend fun insert(transfer: Transfer) = error("Not used in this test")
+        override suspend fun commitChunk(transferId: String, committedBytes: Long, committedChunkCount: Int) = error("Not used in this test")
+        override suspend fun transitionState(transferId: String, next: TransferState, failureReason: String?) = error("Not used in this test")
+        override suspend fun updateDestinationUri(transferId: String, destinationUri: String) = error("Not used in this test")
+        override suspend fun forceProgress(transferId: String, committedBytes: Long, committedChunkCount: Int) = error("Not used in this test")
+        override suspend fun upsertPeerBinding(binding: PeerBinding) = error("Not used in this test")
+        override suspend fun findPeerBinding(peerDeviceId: String): PeerBinding? = error("Not used in this test")
+        override suspend fun findPeerBindingByTokenHash(tokenHash: String): PeerBinding? = error("Not used in this test")
+
+        override suspend fun upsertPeerSession(session: PeerSession) {
+            upsertedPeerSessions += session
+        }
+        override suspend fun findPeerSession(sessionId: String): PeerSession? =
+            upsertedPeerSessions.find { it.sessionId == sessionId }
+        override suspend fun findLatestPeerSessionForDevice(peerDeviceId: String): PeerSession? =
+            upsertedPeerSessions.filter { it.peerDeviceId == peerDeviceId }.maxByOrNull { it.establishedAt }
+    }
+
     @Test
     fun `busy response surfaces a Failed state`() = runTest {
         val engine = MockEngine { request ->
@@ -79,7 +110,7 @@ class PairingViewModelTest {
         val session = InitiatorConnectionSession(
             PairingHttpClient(HttpClient(engine) { install(ContentNegotiation) { json() } })
         )
-        val viewModel = PairingViewModel(session, preferencesRepository())
+        val viewModel = PairingViewModel(session, preferencesRepository(), PeerSessionRegistry(FakeTransferRepositoryForPeerSessions()))
 
         viewModel.connect("192.168.1.5", 12345, "Peer Device")
 
@@ -147,7 +178,8 @@ class PairingViewModelTest {
         val session = InitiatorConnectionSession(
             PairingHttpClient(HttpClient(engine) { install(ContentNegotiation) { json() } })
         )
-        val viewModel = PairingViewModel(session, preferencesRepository())
+        val repository = FakeTransferRepositoryForPeerSessions()
+        val viewModel = PairingViewModel(session, preferencesRepository(), PeerSessionRegistry(repository))
 
         viewModel.connect("192.168.1.5", 12345, "Peer Device")
 
@@ -161,7 +193,15 @@ class PairingViewModelTest {
             assertEquals(PairingUiState.Authenticating, awaitItem())
             val connected = awaitItem()
             assertTrue(connected is PairingUiState.Connected)
-            assertEquals("Peer Device", (connected as PairingUiState.Connected).remoteDeviceName)
+            connected as PairingUiState.Connected
+            assertEquals("Peer Device", connected.remoteDeviceName)
+            assertEquals(sessionId, connected.sessionId)
         }
+
+        // The handoff this exists for: a transfer feature must be able to look the session back
+        // up by the opaque sessionId that's all that's allowed to cross the nav boundary.
+        assertEquals(1, repository.upsertedPeerSessions.size)
+        assertEquals(sessionId, repository.upsertedPeerSessions.single().sessionId)
+        assertEquals("192.168.1.5", repository.upsertedPeerSessions.single().host)
     }
 }

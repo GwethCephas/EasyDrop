@@ -42,7 +42,7 @@ fun PairingScreen(
     port: Int,
     knownDeviceName: String?,
     onBack: () -> Unit,
-    onPaired: () -> Unit,
+    onPaired: (sessionId: String, peerDeviceName: String) -> Unit,
     viewModel: PairingViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -52,8 +52,9 @@ fun PairingScreen(
     }
 
     LaunchedEffect(uiState) {
-        if (uiState is PairingUiState.Connected) {
-            onPaired()
+        val connected = uiState
+        if (connected is PairingUiState.Connected) {
+            onPaired(connected.sessionId, connected.remoteDeviceName)
         }
     }
 
