@@ -35,7 +35,7 @@ class HomeViewModelTest {
     @Test
     fun `uiState emits Content once the preferences flow emits`() = runTest {
         val repository = FakeUserPreferencesRepository(
-            flow { emit(UserPreferences(deviceDisplayName = "Test Device")) }
+            flow { emit(UserPreferences(deviceId = "test-device-id", deviceDisplayName = "Test Device")) }
         )
         val viewModel = HomeViewModel(repository)
 
