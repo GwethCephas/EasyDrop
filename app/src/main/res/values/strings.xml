@@ -27,4 +27,12 @@
     <string name="manual_connect_host_label">IP address</string>
     <string name="manual_connect_port_label">Port</string>
     <string name="manual_connect_submit">Connect</string>
+
+    <string name="pairing_title">Pairing</string>
+    <string name="pairing_connecting">Connecting…</string>
+    <string name="pairing_authenticating">Verifying PIN…</string>
+    <string name="pairing_connected">Connected</string>
+    <string name="pairing_prompt">Enter the PIN shown on %1$s</string>
+    <string name="pairing_pin_label">6-digit PIN</string>
+    <string name="pairing_submit">Pair</string>
 </resources>
