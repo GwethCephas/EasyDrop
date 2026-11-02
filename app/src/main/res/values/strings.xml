@@ -16,4 +16,6 @@
 
     <string name="coming_soon_title">%1$s is coming soon</string>
     <string name="coming_soon_message">This part of EasyDrop hasn\'t been built yet. Check back in a future update.</string>
+
+    <string name="local_network_permission_required">EasyDrop needs local network access to find and connect to nearby devices.</string>
 </resources>
