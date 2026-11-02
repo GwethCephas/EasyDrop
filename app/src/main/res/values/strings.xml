@@ -18,4 +18,8 @@
     <string name="coming_soon_message">This part of EasyDrop hasn\'t been built yet. Check back in a future update.</string>
 
     <string name="local_network_permission_required">EasyDrop needs local network access to find and connect to nearby devices.</string>
+
+    <string name="nearby_devices_empty_title">No devices found</string>
+    <string name="nearby_devices_empty_message">Make sure the other device has Receive turned on and you\'re both on the same network.</string>
+    <string name="nearby_devices_manual_connect">Enter IP address manually</string>
 </resources>
