@@ -26,3 +26,4 @@ rootProject.name = "EasyDrop"
 include(":app")
 include(":core:designsystem")
 include(":core:datastore")
+include(":core:network")
