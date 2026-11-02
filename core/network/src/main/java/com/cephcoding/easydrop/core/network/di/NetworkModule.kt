@@ -21,7 +21,7 @@ val networkModule = module {
     single<DeviceDiscoveryRepository> { NsdDeviceDiscoveryRepository(get<Context>()) }
     single { NsdServiceAdvertiser(get<Context>()) }
     single { PairingSessionStore() }
-    singleOf(::EasyDropServer)
+    single { EasyDropServer(sessionStore = get(), installers = getAll()) }
 
     single {
         HttpClient(CIO) {
