@@ -22,4 +22,9 @@
     <string name="nearby_devices_empty_title">No devices found</string>
     <string name="nearby_devices_empty_message">Make sure the other device has Receive turned on and you\'re both on the same network.</string>
     <string name="nearby_devices_manual_connect">Enter IP address manually</string>
+
+    <string name="manual_connect_title">Manual Connection</string>
+    <string name="manual_connect_host_label">IP address</string>
+    <string name="manual_connect_port_label">Port</string>
+    <string name="manual_connect_submit">Connect</string>
 </resources>
