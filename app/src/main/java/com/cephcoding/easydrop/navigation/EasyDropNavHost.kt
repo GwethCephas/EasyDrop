@@ -7,11 +7,14 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.cephcoding.easydrop.feature.comingsoon.ComingSoonScreen
+import com.cephcoding.easydrop.feature.fileselection.FileSelectionScreen
 import com.cephcoding.easydrop.feature.home.HomeScreen
 import com.cephcoding.easydrop.feature.manualconnect.ManualConnectScreen
 import com.cephcoding.easydrop.feature.nearbydevices.NearbyDevicesScreen
 import com.cephcoding.easydrop.feature.pairing.PairingScreen
 import com.cephcoding.easydrop.feature.receive.ReceiveModeScreen
+import com.cephcoding.easydrop.feature.transferdetail.TransferDetailScreen
+import com.cephcoding.easydrop.feature.transfermanager.TransferManagerScreen
 
 @Composable
 fun EasyDropNavHost(
@@ -25,9 +28,9 @@ fun EasyDropNavHost(
             HomeScreen(
                 onNavigateToFeature = { feature ->
                     when (feature) {
-                        HomeFeature.NEARBY_DEVICES -> navController.navigate(EasyDropDestination.NearbyDevices)
+                        HomeFeature.NEARBY_DEVICES, HomeFeature.SEND -> navController.navigate(EasyDropDestination.NearbyDevices)
                         HomeFeature.RECEIVE -> navController.navigate(EasyDropDestination.ReceiveMode)
-                        else -> navController.navigate(EasyDropDestination.ComingSoon(feature))
+                        HomeFeature.TRANSFER_ACTIVITY -> navController.navigate(EasyDropDestination.TransferManager)
                     }
                 }
             )
@@ -56,7 +59,10 @@ fun EasyDropNavHost(
             )
         }
         composable<EasyDropDestination.ReceiveMode> {
-            ReceiveModeScreen(onBack = { navController.popBackStack() })
+            ReceiveModeScreen(
+                onBack = { navController.popBackStack() },
+                onViewTransfers = { navController.navigate(EasyDropDestination.TransferManager) }
+            )
         }
         composable<EasyDropDestination.ManualConnect> {
             ManualConnectScreen(
@@ -73,9 +79,39 @@ fun EasyDropNavHost(
                 port = destination.port,
                 knownDeviceName = destination.knownDeviceName,
                 onBack = { navController.popBackStack() },
-                onPaired = {
-                    navController.popBackStack(EasyDropDestination.Home, inclusive = false)
+                onPaired = { sessionId, peerDeviceName ->
+                    navController.navigate(EasyDropDestination.FileSelection(sessionId, peerDeviceName)) {
+                        popUpTo(EasyDropDestination.Home)
+                    }
                 }
+            )
+        }
+        composable<EasyDropDestination.FileSelection> { backStackEntry ->
+            val destination = backStackEntry.toRoute<EasyDropDestination.FileSelection>()
+            FileSelectionScreen(
+                sessionId = destination.sessionId,
+                peerDeviceName = destination.peerDeviceName,
+                onBack = { navController.popBackStack() },
+                onSent = {
+                    navController.navigate(EasyDropDestination.TransferManager) {
+                        popUpTo(EasyDropDestination.Home)
+                    }
+                }
+            )
+        }
+        composable<EasyDropDestination.TransferManager> {
+            TransferManagerScreen(
+                onBack = { navController.popBackStack() },
+                onTransferSelected = { transferId ->
+                    navController.navigate(EasyDropDestination.TransferDetail(transferId))
+                }
+            )
+        }
+        composable<EasyDropDestination.TransferDetail> { backStackEntry ->
+            val destination = backStackEntry.toRoute<EasyDropDestination.TransferDetail>()
+            TransferDetailScreen(
+                transferId = destination.transferId,
+                onBack = { navController.popBackStack() }
             )
         }
     }

@@ -44,4 +44,55 @@
     <string name="receive_mode_waiting">Waiting for a device to pair…</string>
     <string name="receive_mode_stop">Stop receiving</string>
     <string name="receive_mode_paired_with">Paired with %1$s</string>
+
+    <string name="transfer_notification_channel_name">File transfers</string>
+    <string name="transfer_notification_title_idle">EasyDrop transfers</string>
+    <string name="transfer_notification_text">%1$s</string>
+
+    <plurals name="transfer_notification_title_active">
+        <item quantity="one">Transferring %1$d file</item>
+        <item quantity="other">Transferring %1$d files</item>
+    </plurals>
+
+    <string name="incoming_transfer_title">Incoming file</string>
+    <string name="incoming_transfer_message">%1$s wants to send you \"%2$s\" (%3$s).</string>
+    <string name="incoming_transfer_accept">Accept</string>
+    <string name="incoming_transfer_reject">Reject</string>
+    <string name="receive_mode_view_transfers">View transfers</string>
+
+    <string name="file_selection_title">Send to %1$s</string>
+    <string name="file_selection_pick_files">Choose files</string>
+    <string name="file_selection_empty_message">No files selected yet.</string>
+    <string name="file_selection_send">Send</string>
+    <string name="file_selection_size_error">Could not determine the size of one or more selected files</string>
+    <string name="file_selection_peer_session_error">Unable to send — the pairing session is no longer available</string>
+
+    <string name="transfer_manager_title">Transfer Activity</string>
+    <string name="transfer_manager_empty_title">No transfers yet</string>
+    <string name="transfer_manager_empty_message">Files you send or receive will show up here.</string>
+    <string name="transfer_action_pause">Pause</string>
+    <string name="transfer_action_resume">Resume</string>
+    <string name="transfer_action_retry">Retry</string>
+    <string name="transfer_action_cancel">Cancel</string>
+
+    <string name="transfer_detail_title">Transfer Details</string>
+    <string name="transfer_detail_file_name">File name</string>
+    <string name="transfer_detail_file_size">Size</string>
+    <string name="transfer_detail_peer">Device</string>
+    <string name="transfer_detail_status">Status</string>
+    <string name="transfer_detail_failure_reason">Failure reason</string>
+    <string name="transfer_detail_save">Save file</string>
+    <string name="transfer_detail_verified_message">File integrity verified (SHA-256 match).</string>
+
+    <string name="transfer_state_queued">Queued</string>
+    <string name="transfer_state_connecting">Connecting</string>
+    <string name="transfer_state_awaiting_acceptance">Awaiting acceptance</string>
+    <string name="transfer_state_transferring">Transferring</string>
+    <string name="transfer_state_paused">Paused</string>
+    <string name="transfer_state_interrupted">Interrupted</string>
+    <string name="transfer_state_retrying">Retrying</string>
+    <string name="transfer_state_verifying">Verifying</string>
+    <string name="transfer_state_completed">Completed</string>
+    <string name="transfer_state_failed">Failed</string>
+    <string name="transfer_state_cancelled">Cancelled</string>
 </resources>

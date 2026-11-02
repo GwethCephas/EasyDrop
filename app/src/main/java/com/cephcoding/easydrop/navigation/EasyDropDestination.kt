@@ -25,4 +25,13 @@ sealed interface EasyDropDestination {
         val knownDeviceName: String? = null,
         val knownDeviceId: String? = null
     ) : EasyDropDestination
+
+    @Serializable
+    data class FileSelection(val sessionId: String, val peerDeviceName: String) : EasyDropDestination
+
+    @Serializable
+    data object TransferManager : EasyDropDestination
+
+    @Serializable
+    data class TransferDetail(val transferId: String) : EasyDropDestination
 }
