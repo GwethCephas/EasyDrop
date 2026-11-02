@@ -35,4 +35,13 @@
     <string name="pairing_prompt">Enter the PIN shown on %1$s</string>
     <string name="pairing_pin_label">6-digit PIN</string>
     <string name="pairing_submit">Pair</string>
+
+    <string name="receive_mode_idle_message">Turn on receiving so nearby devices can find and pair with you.</string>
+    <string name="receive_mode_start">Start receiving</string>
+    <string name="receive_mode_starting">Starting…</string>
+    <string name="receive_mode_discoverable_as">Discoverable as %1$s</string>
+    <string name="receive_mode_pin_prompt">Share this PIN with the connecting device</string>
+    <string name="receive_mode_waiting">Waiting for a device to pair…</string>
+    <string name="receive_mode_stop">Stop receiving</string>
+    <string name="receive_mode_paired_with">Paired with %1$s</string>
 </resources>
