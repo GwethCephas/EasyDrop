@@ -2,7 +2,6 @@ package com.cephcoding.easydrop.core.designsystem.component
 
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
@@ -21,10 +20,10 @@ fun ConfirmationDialog(
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirmLabel) }
+            PrimaryButton(text = confirmLabel, onClick = onConfirm)
         },
         dismissButton = dismissLabel?.let {
-            { TextButton(onClick = onDismiss) { Text(it) } }
+            { SecondaryButton(text = it, onClick = onDismiss) }
         },
         modifier = modifier
     )

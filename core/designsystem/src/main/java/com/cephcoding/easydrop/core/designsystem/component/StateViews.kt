@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.cephcoding.easydrop.core.designsystem.R
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
 
+private val StateIconSize = 48.dp
+
 @Composable
 fun LoadingState(
     modifier: Modifier = Modifier,
@@ -46,8 +48,8 @@ fun LoadingState(
 @Composable
 fun EmptyState(
     title: String,
-    message: String,
     modifier: Modifier = Modifier,
+    message: String? = null,
     icon: ImageVector? = null
 ) {
     Column(
@@ -61,7 +63,7 @@ fun EmptyState(
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(StateIconSize),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -71,13 +73,15 @@ fun EmptyState(
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
-        Text(
-            text = message,
-            modifier = Modifier.padding(top = EasyDropSpacing.small),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (message != null) {
+            Text(
+                text = message,
+                modifier = Modifier.padding(top = EasyDropSpacing.small),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -85,6 +89,7 @@ fun EmptyState(
 fun ErrorState(
     message: String,
     modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Filled.ErrorOutline,
     onRetry: (() -> Unit)? = null
 ) {
     Column(
@@ -95,9 +100,9 @@ fun ErrorState(
         verticalArrangement = Arrangement.Center
     ) {
         Icon(
-            imageVector = Icons.Filled.ErrorOutline,
+            imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(48.dp),
+            modifier = Modifier.size(StateIconSize),
             tint = MaterialTheme.colorScheme.error
         )
         Text(

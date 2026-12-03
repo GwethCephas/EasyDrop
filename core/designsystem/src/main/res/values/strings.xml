@@ -1,3 +1,4 @@
 <resources>
     <string name="designsystem_retry">Retry</string>
+    <string name="designsystem_remove_file">Remove file</string>
 </resources>
