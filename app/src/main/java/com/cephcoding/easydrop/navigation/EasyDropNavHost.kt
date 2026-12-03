@@ -1,11 +1,18 @@
 package com.cephcoding.easydrop.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.cephcoding.easydrop.core.designsystem.theme.EasyDropMotion
 import com.cephcoding.easydrop.feature.comingsoon.ComingSoonScreen
 import com.cephcoding.easydrop.feature.fileselection.FileSelectionScreen
 import com.cephcoding.easydrop.feature.home.HomeScreen
@@ -20,9 +27,24 @@ import com.cephcoding.easydrop.feature.transfermanager.TransferManagerScreen
 fun EasyDropNavHost(
     navController: NavHostController = rememberNavController()
 ) {
+    val fadeSpec = tween<Float>(durationMillis = EasyDropMotion.STANDARD_MILLIS)
+    val offsetSpec = tween<IntOffset>(durationMillis = EasyDropMotion.STANDARD_MILLIS)
+
     NavHost(
         navController = navController,
-        startDestination = EasyDropDestination.Home
+        startDestination = EasyDropDestination.Home,
+        enterTransition = {
+            slideInHorizontally(animationSpec = offsetSpec) { it / 4 } + fadeIn(animationSpec = fadeSpec)
+        },
+        exitTransition = {
+            slideOutHorizontally(animationSpec = offsetSpec) { -it / 4 } + fadeOut(animationSpec = fadeSpec)
+        },
+        popEnterTransition = {
+            slideInHorizontally(animationSpec = offsetSpec) { -it / 4 } + fadeIn(animationSpec = fadeSpec)
+        },
+        popExitTransition = {
+            slideOutHorizontally(animationSpec = offsetSpec) { it / 4 } + fadeOut(animationSpec = fadeSpec)
+        }
     ) {
         composable<EasyDropDestination.Home> {
             HomeScreen(
