@@ -8,6 +8,10 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val EasyDropLightColorScheme = lightColorScheme(
@@ -21,12 +25,19 @@ private val EasyDropLightColorScheme = lightColorScheme(
     onSecondaryContainer = OnSecondaryContainerLight,
     tertiary = TertiaryLight,
     onTertiary = OnTertiaryLight,
+    tertiaryContainer = TertiaryContainerLight,
+    onTertiaryContainer = OnTertiaryContainerLight,
     background = BackgroundLight,
     onBackground = OnBackgroundLight,
     surface = SurfaceLight,
     onSurface = OnSurfaceLight,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = OnSurfaceVariantLight,
+    outline = OutlineLight,
     error = ErrorLight,
-    onError = OnErrorLight
+    onError = OnErrorLight,
+    errorContainer = ErrorContainerLight,
+    onErrorContainer = OnErrorContainerLight
 )
 
 private val EasyDropDarkColorScheme = darkColorScheme(
@@ -40,13 +51,49 @@ private val EasyDropDarkColorScheme = darkColorScheme(
     onSecondaryContainer = OnSecondaryContainerDark,
     tertiary = TertiaryDark,
     onTertiary = OnTertiaryDark,
+    tertiaryContainer = TertiaryContainerDark,
+    onTertiaryContainer = OnTertiaryContainerDark,
     background = BackgroundDark,
     onBackground = OnBackgroundDark,
     surface = SurfaceDark,
     onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = OnSurfaceVariantDark,
+    outline = OutlineDark,
     error = ErrorDark,
-    onError = OnErrorDark
+    onError = OnErrorDark,
+    errorContainer = ErrorContainerDark,
+    onErrorContainer = OnErrorContainerDark
 )
+
+/** Colors Material3's [androidx.compose.material3.ColorScheme] has no slot for (e.g. "success") but that still need to be theme- and dark-mode-aware. */
+data class EasyDropExtendedColors(
+    val success: Color,
+    val onSuccess: Color,
+    val successContainer: Color,
+    val onSuccessContainer: Color
+)
+
+private val EasyDropLightExtendedColors = EasyDropExtendedColors(
+    success = SuccessLight,
+    onSuccess = OnSuccessLight,
+    successContainer = SuccessContainerLight,
+    onSuccessContainer = OnSuccessContainerLight
+)
+
+private val EasyDropDarkExtendedColors = EasyDropExtendedColors(
+    success = SuccessDark,
+    onSuccess = OnSuccessDark,
+    successContainer = SuccessContainerDark,
+    onSuccessContainer = OnSuccessContainerDark
+)
+
+private val LocalEasyDropExtendedColors = staticCompositionLocalOf { EasyDropLightExtendedColors }
+
+val MaterialTheme.extendedColors: EasyDropExtendedColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalEasyDropExtendedColors.current
 
 @Composable
 fun EasyDropTheme(
@@ -63,11 +110,14 @@ fun EasyDropTheme(
         darkTheme -> EasyDropDarkColorScheme
         else -> EasyDropLightColorScheme
     }
+    val extendedColors = if (darkTheme) EasyDropDarkExtendedColors else EasyDropLightExtendedColors
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = EasyDropTypography,
-        shapes = EasyDropShapes,
-        content = content
-    )
+    CompositionLocalProvider(LocalEasyDropExtendedColors provides extendedColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = EasyDropTypography,
+            shapes = EasyDropShapes,
+            content = content
+        )
+    }
 }
