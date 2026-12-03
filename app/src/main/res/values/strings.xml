@@ -2,6 +2,14 @@
     <string name="app_name">EasyDrop</string>
 
     <string name="home_this_device_label">This device</string>
+    <string name="home_tagline">Share without limits.</string>
+    <string name="home_status_ready">Ready to share</string>
+    <string name="home_status_active">Transfer in progress</string>
+    <string name="home_recent_activity_title">Recent Activity</string>
+    <string name="home_recent_activity_empty_title">No transfers yet</string>
+    <string name="home_recent_activity_empty_message">Files you send or receive will show up here.</string>
+    <string name="home_stats_completed">%1$d completed</string>
+    <string name="home_stats_total_transferred">Total transferred: %1$s</string>
 
     <string name="home_send_title">Send</string>
     <string name="home_send_subtitle">Share files with a nearby device</string>
