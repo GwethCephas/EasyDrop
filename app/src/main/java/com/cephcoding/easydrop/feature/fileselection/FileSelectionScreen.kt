@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -25,12 +26,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cephcoding.easydrop.R
 import com.cephcoding.easydrop.core.designsystem.component.EmptyState
 import com.cephcoding.easydrop.core.designsystem.component.FileRow
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
+import com.cephcoding.easydrop.core.designsystem.component.fileIconFor
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
 import com.cephcoding.easydrop.feature.transfer.formatFileSize
 import org.koin.androidx.compose.koinViewModel
@@ -76,15 +79,26 @@ fun FileSelectionScreen(
             if (uiState.files.isEmpty()) {
                 EmptyState(
                     title = stringResource(R.string.file_selection_empty_message),
-                    message = "",
                     modifier = Modifier.weight(1f)
                 )
             } else {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.file_selection_summary,
+                        uiState.files.size,
+                        uiState.files.size,
+                        formatFileSize(uiState.files.sumOf { it.sizeBytes })
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = EasyDropSpacing.medium, vertical = EasyDropSpacing.small)
+                )
                 LazyColumn(modifier = Modifier.weight(1f).padding(horizontal = EasyDropSpacing.medium)) {
                     items(uiState.files, key = { it.uri }) { file ->
                         FileRow(
                             fileName = file.displayName,
                             fileSizeLabel = formatFileSize(file.sizeBytes),
+                            icon = fileIconFor(file.mimeType),
                             onRemove = { viewModel.removeFile(file.uri) }
                         )
                     }
