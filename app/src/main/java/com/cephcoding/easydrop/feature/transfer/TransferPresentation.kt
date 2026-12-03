@@ -41,3 +41,15 @@ fun transferStateTone(state: TransferState): StatusTone = when (state) {
     TransferState.TRANSFERRING, TransferState.VERIFYING -> StatusTone.INFO
     TransferState.QUEUED, TransferState.CONNECTING, TransferState.AWAITING_ACCEPTANCE, TransferState.RETRYING -> StatusTone.NEUTRAL
 }
+
+val PAUSABLE_TRANSFER_STATES = setOf(TransferState.TRANSFERRING)
+val RESUMABLE_TRANSFER_STATES = setOf(TransferState.PAUSED, TransferState.INTERRUPTED)
+val CANCELLABLE_TRANSFER_STATES = setOf(
+    TransferState.QUEUED, TransferState.CONNECTING, TransferState.AWAITING_ACCEPTANCE,
+    TransferState.TRANSFERRING, TransferState.PAUSED, TransferState.INTERRUPTED, TransferState.RETRYING
+)
+
+@Composable
+fun transferResumeOrRetryLabel(state: TransferState): String = stringResource(
+    if (state == TransferState.PAUSED) R.string.transfer_action_resume else R.string.transfer_action_retry
+)

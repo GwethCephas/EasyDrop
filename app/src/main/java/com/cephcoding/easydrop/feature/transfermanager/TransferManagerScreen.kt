@@ -28,12 +28,18 @@ import com.cephcoding.easydrop.core.designsystem.component.EmptyState
 import com.cephcoding.easydrop.core.designsystem.component.ErrorState
 import com.cephcoding.easydrop.core.designsystem.component.FileRow
 import com.cephcoding.easydrop.core.designsystem.component.LoadingState
+import com.cephcoding.easydrop.core.designsystem.component.PhaseCrossfade
+import com.cephcoding.easydrop.core.designsystem.component.fileIconFor
 import com.cephcoding.easydrop.core.designsystem.component.StatusChip
 import com.cephcoding.easydrop.core.designsystem.component.TransferProgressBar
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
 import com.cephcoding.easydrop.core.transfer.model.Transfer
 import com.cephcoding.easydrop.core.transfer.model.TransferState
+import com.cephcoding.easydrop.feature.transfer.CANCELLABLE_TRANSFER_STATES
+import com.cephcoding.easydrop.feature.transfer.PAUSABLE_TRANSFER_STATES
+import com.cephcoding.easydrop.feature.transfer.RESUMABLE_TRANSFER_STATES
 import com.cephcoding.easydrop.feature.transfer.formatFileSize
+import com.cephcoding.easydrop.feature.transfer.transferResumeOrRetryLabel
 import com.cephcoding.easydrop.feature.transfer.transferStateLabel
 import com.cephcoding.easydrop.feature.transfer.transferStateTone
 import org.koin.androidx.compose.koinViewModel
@@ -59,33 +65,36 @@ fun TransferManagerScreen(
             )
         }
     ) { innerPadding ->
-        when (val state = uiState) {
-            is TransferManagerUiState.Loading -> LoadingState(modifier = Modifier.fillMaxSize().padding(innerPadding))
+        PhaseCrossfade(state = uiState, phaseOf = { it::class }, label = "transferManagerState") { state ->
+            when (state) {
+                is TransferManagerUiState.Loading -> LoadingState(modifier = Modifier.fillMaxSize().padding(innerPadding))
 
-            is TransferManagerUiState.Error -> ErrorState(
-                message = state.message,
-                modifier = Modifier.fillMaxSize().padding(innerPadding)
-            )
+                is TransferManagerUiState.Error -> ErrorState(
+                    message = state.message,
+                    modifier = Modifier.fillMaxSize().padding(innerPadding)
+                )
 
-            is TransferManagerUiState.Content -> {
-                if (state.transfers.isEmpty()) {
-                    EmptyState(
-                        title = stringResource(R.string.transfer_manager_empty_title),
-                        message = stringResource(R.string.transfer_manager_empty_message),
-                        modifier = Modifier.fillMaxSize().padding(innerPadding)
-                    )
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().padding(innerPadding).padding(EasyDropSpacing.medium)
-                    ) {
-                        items(state.transfers, key = { it.transferId }) { transfer ->
-                            TransferRow(
-                                transfer = transfer,
-                                onClick = { onTransferSelected(transfer.transferId) },
-                                onPause = { viewModel.pause(transfer.transferId) },
-                                onResume = { viewModel.resume(transfer.transferId) },
-                                onCancel = { viewModel.cancel(transfer.transferId) }
-                            )
+                is TransferManagerUiState.Content -> {
+                    if (state.transfers.isEmpty()) {
+                        EmptyState(
+                            title = stringResource(R.string.transfer_manager_empty_title),
+                            message = stringResource(R.string.transfer_manager_empty_message),
+                            modifier = Modifier.fillMaxSize().padding(innerPadding)
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize().padding(innerPadding).padding(EasyDropSpacing.medium)
+                        ) {
+                            items(state.transfers, key = { it.transferId }) { transfer ->
+                                TransferRow(
+                                    transfer = transfer,
+                                    onClick = { onTransferSelected(transfer.transferId) },
+                                    onPause = { viewModel.pause(transfer.transferId) },
+                                    onResume = { viewModel.resume(transfer.transferId) },
+                                    onCancel = { viewModel.cancel(transfer.transferId) },
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
                         }
                     }
                 }
@@ -94,29 +103,24 @@ fun TransferManagerScreen(
     }
 }
 
-private val RESUMABLE_STATES = setOf(TransferState.PAUSED, TransferState.INTERRUPTED)
-private val PAUSABLE_STATES = setOf(TransferState.TRANSFERRING)
-private val CANCELLABLE_STATES = setOf(
-    TransferState.QUEUED, TransferState.CONNECTING, TransferState.AWAITING_ACCEPTANCE,
-    TransferState.TRANSFERRING, TransferState.PAUSED, TransferState.INTERRUPTED, TransferState.RETRYING
-)
-
 @Composable
 private fun TransferRow(
     transfer: Transfer,
     onClick: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
-    onCancel: () -> Unit
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().padding(vertical = EasyDropSpacing.extraSmall)
+        modifier = modifier.fillMaxWidth().padding(vertical = EasyDropSpacing.extraSmall)
     ) {
         Column(modifier = Modifier.padding(EasyDropSpacing.medium)) {
             FileRow(
                 fileName = transfer.metadata.fileName,
                 fileSizeLabel = formatFileSize(transfer.metadata.sizeBytes),
+                icon = fileIconFor(transfer.metadata.mimeType),
                 trailingContent = { StatusChip(label = transferStateLabel(transfer.state), tone = transferStateTone(transfer.state)) }
             )
             Text(
@@ -131,22 +135,18 @@ private fun TransferRow(
                     } else {
                         0f
                     },
+                    indeterminate = transfer.state == TransferState.VERIFYING,
                     modifier = Modifier.padding(top = EasyDropSpacing.small)
                 )
             }
             Row(modifier = Modifier.padding(top = EasyDropSpacing.small)) {
-                if (transfer.state in PAUSABLE_STATES) {
+                if (transfer.state in PAUSABLE_TRANSFER_STATES) {
                     TextButton(onClick = onPause) { Text(stringResource(R.string.transfer_action_pause)) }
                 }
-                if (transfer.state in RESUMABLE_STATES) {
-                    val label = if (transfer.state == TransferState.PAUSED) {
-                        R.string.transfer_action_resume
-                    } else {
-                        R.string.transfer_action_retry
-                    }
-                    TextButton(onClick = onResume) { Text(stringResource(label)) }
+                if (transfer.state in RESUMABLE_TRANSFER_STATES) {
+                    TextButton(onClick = onResume) { Text(transferResumeOrRetryLabel(transfer.state)) }
                 }
-                if (transfer.state in CANCELLABLE_STATES) {
+                if (transfer.state in CANCELLABLE_TRANSFER_STATES) {
                     TextButton(onClick = onCancel) { Text(stringResource(R.string.transfer_action_cancel)) }
                 }
             }

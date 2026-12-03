@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,6 +18,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -27,13 +29,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cephcoding.easydrop.R
 import com.cephcoding.easydrop.core.designsystem.component.ErrorState
 import com.cephcoding.easydrop.core.designsystem.component.LoadingState
+import com.cephcoding.easydrop.core.designsystem.component.PhaseCrossfade
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
 import com.cephcoding.easydrop.core.designsystem.component.StatusChip
+import com.cephcoding.easydrop.core.designsystem.component.TransferProgressBar
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
 import com.cephcoding.easydrop.core.transfer.model.Transfer
 import com.cephcoding.easydrop.core.transfer.model.TransferDirection
 import com.cephcoding.easydrop.core.transfer.model.TransferState
+import com.cephcoding.easydrop.feature.transfer.CANCELLABLE_TRANSFER_STATES
+import com.cephcoding.easydrop.feature.transfer.PAUSABLE_TRANSFER_STATES
+import com.cephcoding.easydrop.feature.transfer.RESUMABLE_TRANSFER_STATES
 import com.cephcoding.easydrop.feature.transfer.formatFileSize
+import com.cephcoding.easydrop.feature.transfer.transferResumeOrRetryLabel
 import com.cephcoding.easydrop.feature.transfer.transferStateLabel
 import com.cephcoding.easydrop.feature.transfer.transferStateTone
 import org.koin.androidx.compose.koinViewModel
@@ -61,19 +69,24 @@ fun TransferDetailScreen(
             )
         }
     ) { innerPadding ->
-        when (val state = uiState) {
-            is TransferDetailUiState.Loading -> LoadingState(modifier = Modifier.fillMaxSize().padding(innerPadding))
-            is TransferDetailUiState.Error -> ErrorState(message = state.message, modifier = Modifier.fillMaxSize().padding(innerPadding))
-            is TransferDetailUiState.Content -> TransferDetailContent(
-                transfer = state.transfer,
-                onSave = { destinationUri ->
-                    val stagingPath = state.transfer.stagingPath
-                    if (stagingPath != null) {
-                        viewModel.saveToDestination(transferId, stagingPath, destinationUri)
-                    }
-                },
-                modifier = Modifier.fillMaxSize().padding(innerPadding)
-            )
+        PhaseCrossfade(state = uiState, phaseOf = { it::class }, label = "transferDetailState") { state ->
+            when (state) {
+                is TransferDetailUiState.Loading -> LoadingState(modifier = Modifier.fillMaxSize().padding(innerPadding))
+                is TransferDetailUiState.Error -> ErrorState(message = state.message, modifier = Modifier.fillMaxSize().padding(innerPadding))
+                is TransferDetailUiState.Content -> TransferDetailContent(
+                    transfer = state.transfer,
+                    onSave = { destinationUri ->
+                        val stagingPath = state.transfer.stagingPath
+                        if (stagingPath != null) {
+                            viewModel.saveToDestination(transferId, stagingPath, destinationUri)
+                        }
+                    },
+                    onPause = { viewModel.pause(transferId) },
+                    onResume = { viewModel.resume(transferId) },
+                    onCancel = { viewModel.cancel(transferId) },
+                    modifier = Modifier.fillMaxSize().padding(innerPadding)
+                )
+            }
         }
     }
 }
@@ -82,6 +95,9 @@ fun TransferDetailScreen(
 private fun TransferDetailContent(
     transfer: Transfer,
     onSave: (destinationUri: String) -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val createDocumentLauncher = rememberLauncherForActivityResult(
@@ -96,8 +112,20 @@ private fun TransferDetailContent(
         Spacer(modifier = Modifier.height(EasyDropSpacing.small))
         Row {
             Text(stringResource(R.string.transfer_detail_status), style = MaterialTheme.typography.bodyMedium)
-            Spacer(modifier = Modifier.height(EasyDropSpacing.extraSmall))
+            Spacer(modifier = Modifier.width(EasyDropSpacing.extraSmall))
             StatusChip(label = transferStateLabel(transfer.state), tone = transferStateTone(transfer.state))
+        }
+
+        if (transfer.state == TransferState.TRANSFERRING || transfer.state == TransferState.VERIFYING) {
+            Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
+            TransferProgressBar(
+                progressFraction = if (transfer.metadata.sizeBytes > 0) {
+                    transfer.committedBytes.toFloat() / transfer.metadata.sizeBytes.toFloat()
+                } else {
+                    0f
+                },
+                indeterminate = transfer.state == TransferState.VERIFYING
+            )
         }
 
         val failureReason = transfer.failureReason
@@ -119,6 +147,24 @@ private fun TransferDetailContent(
                     text = stringResource(R.string.transfer_detail_save),
                     onClick = { createDocumentLauncher.launch(transfer.metadata.fileName) }
                 )
+            }
+        }
+
+        val showActions = transfer.state in PAUSABLE_TRANSFER_STATES ||
+            transfer.state in RESUMABLE_TRANSFER_STATES ||
+            transfer.state in CANCELLABLE_TRANSFER_STATES
+        if (showActions) {
+            Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
+            Row {
+                if (transfer.state in PAUSABLE_TRANSFER_STATES) {
+                    TextButton(onClick = onPause) { Text(stringResource(R.string.transfer_action_pause)) }
+                }
+                if (transfer.state in RESUMABLE_TRANSFER_STATES) {
+                    TextButton(onClick = onResume) { Text(transferResumeOrRetryLabel(transfer.state)) }
+                }
+                if (transfer.state in CANCELLABLE_TRANSFER_STATES) {
+                    TextButton(onClick = onCancel) { Text(stringResource(R.string.transfer_action_cancel)) }
+                }
             }
         }
     }
