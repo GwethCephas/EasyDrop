@@ -25,6 +25,7 @@ import com.cephcoding.easydrop.R
 import com.cephcoding.easydrop.core.designsystem.component.ConfirmationDialog
 import com.cephcoding.easydrop.core.designsystem.component.ErrorState
 import com.cephcoding.easydrop.core.designsystem.component.LoadingState
+import com.cephcoding.easydrop.core.designsystem.component.PhaseCrossfade
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
 import com.cephcoding.easydrop.feature.transfer.formatFileSize
@@ -96,14 +97,15 @@ private fun ReceiveModeContent(
     onViewTransfers: () -> Unit,
     contentPadding: PaddingValues
 ) {
-    when (uiState) {
+    PhaseCrossfade(state = uiState, phaseOf = { it::class }, label = "receiveModeState") { state ->
+    when (state) {
         is ReceiveModeUiState.Starting -> LoadingState(
             modifier = Modifier.fillMaxSize().padding(contentPadding),
             message = stringResource(R.string.receive_mode_starting)
         )
 
         is ReceiveModeUiState.Failed -> ErrorState(
-            message = uiState.message,
+            message = state.message,
             onRetry = onStart,
             modifier = Modifier.fillMaxSize().padding(contentPadding)
         )
@@ -122,12 +124,12 @@ private fun ReceiveModeContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(R.string.receive_mode_discoverable_as, uiState.deviceDisplayName),
+                text = stringResource(R.string.receive_mode_discoverable_as, state.deviceDisplayName),
                 style = MaterialTheme.typography.bodyLarge
             )
             Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
-            if (uiState.pin != null) {
-                Text(text = uiState.pin, style = MaterialTheme.typography.titleLarge)
+            if (state.pin != null) {
+                Text(text = state.pin, style = MaterialTheme.typography.displaySmall)
                 Spacer(modifier = Modifier.height(EasyDropSpacing.small))
                 Text(
                     text = stringResource(R.string.receive_mode_pin_prompt),
@@ -150,13 +152,14 @@ private fun ReceiveModeContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = stringResource(R.string.receive_mode_paired_with, uiState.peerDeviceName),
-                style = MaterialTheme.typography.titleLarge
+                text = stringResource(R.string.receive_mode_paired_with, state.peerDeviceName),
+                style = MaterialTheme.typography.headlineSmall
             )
             Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
             PrimaryButton(text = stringResource(R.string.receive_mode_view_transfers), onClick = onViewTransfers)
             Spacer(modifier = Modifier.height(EasyDropSpacing.small))
             PrimaryButton(text = stringResource(R.string.receive_mode_stop), onClick = onStop)
         }
+    }
     }
 }
