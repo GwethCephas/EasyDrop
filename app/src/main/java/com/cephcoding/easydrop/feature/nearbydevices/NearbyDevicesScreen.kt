@@ -3,10 +3,13 @@ package com.cephcoding.easydrop.feature.nearbydevices
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -64,7 +67,10 @@ fun NearbyDevicesScreen(
                 title = { Text(stringResource(R.string.home_devices_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.navigate_back))
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.navigate_back)
+                        )
                     }
                 }
             )
@@ -73,7 +79,10 @@ fun NearbyDevicesScreen(
             PrimaryButton(
                 text = stringResource(R.string.nearby_devices_manual_connect),
                 onClick = onManualConnect,
-                modifier = Modifier.fillMaxWidth().padding(EasyDropSpacing.medium)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(EasyDropSpacing.small)
             )
         }
     ) { innerPadding ->
@@ -81,18 +90,37 @@ fun NearbyDevicesScreen(
             ErrorState(
                 message = stringResource(R.string.local_network_permission_required),
                 onRetry = permissionState.request,
-                modifier = Modifier.fillMaxSize().padding(innerPadding)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
             )
         } else {
-            PhaseCrossfade(state = uiState, phaseOf = { it::class }, label = "nearbyDevicesState") { state ->
+            PhaseCrossfade(
+                state = uiState,
+                phaseOf = { it::class },
+                label = "nearbyDevicesState"
+            ) { state ->
                 when (state) {
-                    is NearbyDevicesUiState.Loading -> ScanningState(modifier = Modifier.fillMaxSize().padding(innerPadding))
-                    is NearbyDevicesUiState.Empty -> EmptyDiscoveryState(modifier = Modifier.fillMaxSize().padding(innerPadding))
+                    is NearbyDevicesUiState.Loading -> ScanningState(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    )
+
+                    is NearbyDevicesUiState.Empty -> EmptyDiscoveryState(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    )
+
                     is NearbyDevicesUiState.Error -> ErrorState(
                         message = state.message,
                         onRetry = viewModel::retry,
-                        modifier = Modifier.fillMaxSize().padding(innerPadding)
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
                     )
+
                     is NearbyDevicesUiState.Content -> NearbyDevicesList(
                         devices = state.devices,
                         onDeviceSelected = onDeviceSelected,
@@ -124,7 +152,9 @@ private fun ScanningState(modifier: Modifier = Modifier) {
 @Composable
 private fun EmptyDiscoveryState(modifier: Modifier = Modifier) {
     Column(
-        modifier = modifier.fillMaxSize().padding(EasyDropSpacing.large),
+        modifier = modifier
+            .fillMaxSize()
+            .padding(EasyDropSpacing.large),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -163,7 +193,10 @@ private fun NearbyDevicesList(
                 onClick = { onDeviceSelected(device) },
                 modifier = Modifier
                     .animateItem()
-                    .padding(horizontal = EasyDropSpacing.medium, vertical = EasyDropSpacing.extraSmall)
+                    .padding(
+                        horizontal = EasyDropSpacing.medium,
+                        vertical = EasyDropSpacing.extraSmall
+                    )
             )
         }
     }
