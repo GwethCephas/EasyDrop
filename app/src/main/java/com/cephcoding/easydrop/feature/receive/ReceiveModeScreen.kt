@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -19,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cephcoding.easydrop.R
@@ -28,6 +32,7 @@ import com.cephcoding.easydrop.core.designsystem.component.LoadingState
 import com.cephcoding.easydrop.core.designsystem.component.PhaseCrossfade
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
+import com.cephcoding.easydrop.core.designsystem.theme.extendedColors
 import com.cephcoding.easydrop.feature.transfer.formatFileSize
 import com.cephcoding.easydrop.permission.rememberLocalNetworkPermissionState
 import org.koin.androidx.compose.koinViewModel
@@ -69,6 +74,27 @@ fun ReceiveModeScreen(
                     }
                 }
             )
+        },
+        floatingActionButton = {
+            when (uiState) {
+                is ReceiveModeUiState.Idle -> ExtendedFloatingActionButton(
+                    text = { Text(stringResource(R.string.receive_mode_start)) },
+                    icon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                    onClick = viewModel::startReceiving,
+                    containerColor = MaterialTheme.extendedColors.success,
+                    contentColor = Color.White
+                )
+
+                is ReceiveModeUiState.Discoverable, is ReceiveModeUiState.Paired -> ExtendedFloatingActionButton(
+                    text = { Text(stringResource(R.string.receive_mode_stop)) },
+                    icon = { Icon(Icons.Filled.Stop, contentDescription = null) },
+                    onClick = viewModel::stopReceiving,
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = Color.White
+                )
+
+                else -> Unit
+            }
         }
     ) { innerPadding ->
         if (!permissionState.isGranted) {
@@ -115,8 +141,6 @@ private fun ReceiveModeContent(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(stringResource(R.string.receive_mode_idle_message), style = MaterialTheme.typography.bodyLarge)
-            Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
-            PrimaryButton(text = stringResource(R.string.receive_mode_start), onClick = onStart)
         }
 
         is ReceiveModeUiState.Discoverable -> Column(
@@ -143,8 +167,6 @@ private fun ReceiveModeContent(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
-            PrimaryButton(text = stringResource(R.string.receive_mode_stop), onClick = onStop)
         }
 
         is ReceiveModeUiState.Paired -> Column(
@@ -157,8 +179,6 @@ private fun ReceiveModeContent(
             )
             Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
             PrimaryButton(text = stringResource(R.string.receive_mode_view_transfers), onClick = onViewTransfers)
-            Spacer(modifier = Modifier.height(EasyDropSpacing.small))
-            PrimaryButton(text = stringResource(R.string.receive_mode_stop), onClick = onStop)
         }
     }
     }
