@@ -28,8 +28,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.size.Size
 import com.cephcoding.easydrop.R
 import com.cephcoding.easydrop.core.designsystem.component.ErrorState
 import com.cephcoding.easydrop.core.designsystem.component.LoadingState
@@ -95,6 +98,17 @@ private fun ZoomableImage(
 ) {
     var scale by remember { mutableFloatStateOf(MIN_ZOOM_SCALE) }
     var offset by remember { mutableStateOf(Offset.Zero) }
+    val context = LocalContext.current
+
+    // Loaded full-screen and pinch-zoomable up to 5x, so this must request the image's real
+    // resolution — Coil's default sizing decodes to the composable's on-screen size, which would
+    // look blurry once zoomed in well short of the original detail.
+    val request = remember(model) {
+        ImageRequest.Builder(context)
+            .data(model)
+            .size(Size.ORIGINAL)
+            .build()
+    }
 
     Box(
         modifier = modifier
@@ -117,7 +131,7 @@ private fun ZoomableImage(
             }
     ) {
         AsyncImage(
-            model = model,
+            model = request,
             contentDescription = contentDescription,
             contentScale = ContentScale.Fit,
             modifier = Modifier
