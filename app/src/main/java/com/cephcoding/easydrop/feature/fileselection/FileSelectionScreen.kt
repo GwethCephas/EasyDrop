@@ -1,5 +1,6 @@
 package com.cephcoding.easydrop.feature.fileselection
 
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -7,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -28,10 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cephcoding.easydrop.R
 import com.cephcoding.easydrop.core.designsystem.component.EmptyState
 import com.cephcoding.easydrop.core.designsystem.component.FileRow
+import com.cephcoding.easydrop.core.designsystem.component.MediaThumbnail
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
 import com.cephcoding.easydrop.core.designsystem.component.fileIconFor
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
@@ -95,10 +99,25 @@ fun FileSelectionScreen(
                 )
                 LazyColumn(modifier = Modifier.weight(1f).padding(horizontal = EasyDropSpacing.medium)) {
                     items(uiState.files, key = { it.uri }) { file ->
+                        val isImage = file.mimeType.startsWith("image/")
+                        val isVideo = file.mimeType.startsWith("video/")
                         FileRow(
                             fileName = file.displayName,
                             fileSizeLabel = formatFileSize(file.sizeBytes),
                             icon = fileIconFor(file.mimeType),
+                            leadingContent = if (isImage || isVideo) {
+                                {
+                                    MediaThumbnail(
+                                        model = Uri.parse(file.uri),
+                                        contentDescription = file.displayName,
+                                        fallbackIcon = fileIconFor(file.mimeType),
+                                        isVideo = isVideo,
+                                        modifier = Modifier.size(40.dp)
+                                    )
+                                }
+                            } else {
+                                null
+                            },
                             onRemove = { viewModel.removeFile(file.uri) }
                         )
                     }

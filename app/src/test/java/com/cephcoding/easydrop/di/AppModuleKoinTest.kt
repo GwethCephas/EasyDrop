@@ -19,7 +19,7 @@ class AppModuleKoinTest {
     // listing too.
     @Test
     fun `ViewModel constructor dependencies are declared in the Koin graph`() {
-        module { includes(datastoreModule, networkModule, transferModule, appModule) }.verify(
+        module { includes(datastoreModule, networkModule, transferModule, mediaModule, appModule) }.verify(
             extraTypes = listOf(Context::class, HttpClientEngine::class)
         )
     }

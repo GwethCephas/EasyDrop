@@ -85,6 +85,7 @@ class TransferEngineTest {
         override fun metadata(sourceUri: String) = SourceFileMetadata("file.bin", content.size.toLong(), "application/octet-stream")
         override fun sha256(sourceUri: String): String = TransferHashing.sha256Hex(content)
         override fun takePersistableReadPermission(sourceUri: String) = Unit
+        override fun isReadable(sourceUri: String): Boolean = true
     }
 
     private suspend fun startReceiver(sessionStore: PairingSessionStore, repository: FakeTransferRepository): Int {

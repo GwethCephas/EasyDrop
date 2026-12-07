@@ -19,6 +19,7 @@ interface TransferSourceReader {
     fun metadata(sourceUri: String): SourceFileMetadata
     fun sha256(sourceUri: String): String
     fun takePersistableReadPermission(sourceUri: String)
+    fun isReadable(sourceUri: String): Boolean
 }
 
 class ContentResolverTransferSourceReader(private val context: Context) : TransferSourceReader {
@@ -76,4 +77,7 @@ class ContentResolverTransferSourceReader(private val context: Context) : Transf
             )
         }
     }
+
+    override fun isReadable(sourceUri: String): Boolean =
+        runCatching { openStream(sourceUri).close() }.isSuccess
 }

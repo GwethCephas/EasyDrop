@@ -3,6 +3,8 @@ package com.cephcoding.easydrop.di
 import com.cephcoding.easydrop.feature.fileselection.FileSelectionViewModel
 import com.cephcoding.easydrop.feature.home.HomeViewModel
 import com.cephcoding.easydrop.feature.manualconnect.ManualConnectViewModel
+import com.cephcoding.easydrop.feature.mediaviewer.ImageViewerViewModel
+import com.cephcoding.easydrop.feature.mediaviewer.VideoPlayerViewModel
 import com.cephcoding.easydrop.feature.nearbydevices.NearbyDevicesViewModel
 import com.cephcoding.easydrop.feature.pairing.PairingViewModel
 import com.cephcoding.easydrop.feature.receive.ReceiveModeViewModel
@@ -20,4 +22,6 @@ val appModule = module {
     viewModelOf(::FileSelectionViewModel)
     viewModelOf(::TransferManagerViewModel)
     viewModelOf(::TransferDetailViewModel)
+    viewModelOf(::ImageViewerViewModel)
+    viewModelOf(::VideoPlayerViewModel)
 }

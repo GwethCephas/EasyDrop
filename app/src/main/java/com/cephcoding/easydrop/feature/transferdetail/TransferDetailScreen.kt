@@ -2,6 +2,7 @@ package com.cephcoding.easydrop.feature.transferdetail
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,25 +25,29 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.cephcoding.easydrop.R
 import com.cephcoding.easydrop.core.designsystem.component.ErrorState
 import com.cephcoding.easydrop.core.designsystem.component.LoadingState
+import com.cephcoding.easydrop.core.designsystem.component.MediaThumbnail
 import com.cephcoding.easydrop.core.designsystem.component.PhaseCrossfade
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
 import com.cephcoding.easydrop.core.designsystem.component.StatusChip
 import com.cephcoding.easydrop.core.designsystem.component.TransferProgressBar
+import com.cephcoding.easydrop.core.designsystem.component.fileIconFor
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
 import com.cephcoding.easydrop.core.transfer.model.Transfer
 import com.cephcoding.easydrop.core.transfer.model.TransferDirection
 import com.cephcoding.easydrop.core.transfer.model.TransferState
+import com.cephcoding.easydrop.core.transfer.model.resolveMediaSource
 import com.cephcoding.easydrop.feature.transfer.CANCELLABLE_TRANSFER_STATES
 import com.cephcoding.easydrop.feature.transfer.PAUSABLE_TRANSFER_STATES
 import com.cephcoding.easydrop.feature.transfer.RESUMABLE_TRANSFER_STATES
-import com.cephcoding.easydrop.feature.transfer.formatFileSize
 import com.cephcoding.easydrop.feature.transfer.transferResumeOrRetryLabel
 import com.cephcoding.easydrop.feature.transfer.transferStateLabel
 import com.cephcoding.easydrop.feature.transfer.transferStateTone
+import com.cephcoding.easydrop.media.toCoilModel
 import org.koin.androidx.compose.koinViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -51,6 +55,8 @@ import org.koin.androidx.compose.koinViewModel
 fun TransferDetailScreen(
     transferId: String,
     onBack: () -> Unit,
+    onOpenImageViewer: (transferId: String) -> Unit,
+    onOpenVideoPlayer: (transferId: String) -> Unit,
     viewModel: TransferDetailViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -84,6 +90,8 @@ fun TransferDetailScreen(
                     onPause = { viewModel.pause(transferId) },
                     onResume = { viewModel.resume(transferId) },
                     onCancel = { viewModel.cancel(transferId) },
+                    onOpenImageViewer = { onOpenImageViewer(transferId) },
+                    onOpenVideoPlayer = { onOpenVideoPlayer(transferId) },
                     modifier = Modifier.fillMaxSize().padding(innerPadding)
                 )
             }
@@ -98,6 +106,8 @@ private fun TransferDetailContent(
     onPause: () -> Unit,
     onResume: () -> Unit,
     onCancel: () -> Unit,
+    onOpenImageViewer: () -> Unit,
+    onOpenVideoPlayer: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val createDocumentLauncher = rememberLauncherForActivityResult(
@@ -105,16 +115,31 @@ private fun TransferDetailContent(
     ) { uri -> uri?.let { onSave(it.toString()) } }
 
     Column(modifier = modifier.padding(EasyDropSpacing.medium)) {
-        DetailRow(stringResource(R.string.transfer_detail_file_name), transfer.metadata.fileName)
-        DetailRow(stringResource(R.string.transfer_detail_file_size), formatFileSize(transfer.metadata.sizeBytes))
-        DetailRow(stringResource(R.string.transfer_detail_peer), transfer.peerDeviceName)
+        val mimeType = transfer.metadata.mimeType
+        val isImage = mimeType.startsWith("image/")
+        val isVideo = mimeType.startsWith("video/")
+        val isPreviewable = transfer.direction == TransferDirection.SEND || transfer.state == TransferState.COMPLETED
+        val canOpenViewer = (isImage || isVideo) && isPreviewable
 
-        Spacer(modifier = Modifier.height(EasyDropSpacing.small))
-        Row {
-            Text(stringResource(R.string.transfer_detail_status), style = MaterialTheme.typography.bodyMedium)
-            Spacer(modifier = Modifier.width(EasyDropSpacing.extraSmall))
-            StatusChip(label = transferStateLabel(transfer.state), tone = transferStateTone(transfer.state))
-        }
+        MediaThumbnail(
+            model = if (canOpenViewer) transfer.resolveMediaSource().toCoilModel() else null,
+            contentDescription = transfer.metadata.fileName,
+            fallbackIcon = fileIconFor(mimeType),
+            isVideo = isVideo,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(280.dp)
+                .then(
+                    if (canOpenViewer) {
+                        Modifier.clickable { if (isImage) onOpenImageViewer() else onOpenVideoPlayer() }
+                    } else {
+                        Modifier
+                    }
+                )
+        )
+
+        Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
+        StatusChip(label = transferStateLabel(transfer.state), tone = transferStateTone(transfer.state))
 
         if (transfer.state == TransferState.TRANSFERRING || transfer.state == TransferState.VERIFYING) {
             Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
@@ -134,20 +159,15 @@ private fun TransferDetailContent(
             DetailRow(stringResource(R.string.transfer_detail_failure_reason), failureReason)
         }
 
-        if (transfer.state == TransferState.COMPLETED) {
+        if (transfer.state == TransferState.COMPLETED &&
+            transfer.direction == TransferDirection.RECEIVE &&
+            transfer.destinationUri == null
+        ) {
             Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
-            Text(
-                text = stringResource(R.string.transfer_detail_verified_message),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+            PrimaryButton(
+                text = stringResource(R.string.transfer_detail_save),
+                onClick = { createDocumentLauncher.launch(transfer.metadata.fileName) }
             )
-            if (transfer.direction == TransferDirection.RECEIVE && transfer.destinationUri == null) {
-                Spacer(modifier = Modifier.height(EasyDropSpacing.medium))
-                PrimaryButton(
-                    text = stringResource(R.string.transfer_detail_save),
-                    onClick = { createDocumentLauncher.launch(transfer.metadata.fileName) }
-                )
-            }
         }
 
         val showActions = transfer.state in PAUSABLE_TRANSFER_STATES ||

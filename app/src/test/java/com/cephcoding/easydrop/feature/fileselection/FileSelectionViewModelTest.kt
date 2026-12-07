@@ -50,6 +50,7 @@ class FileSelectionViewModelTest {
         override fun takePersistableReadPermission(sourceUri: String) {
             persistedPermissions += sourceUri
         }
+        override fun isReadable(sourceUri: String): Boolean = true
     }
 
     private fun context(): Context {

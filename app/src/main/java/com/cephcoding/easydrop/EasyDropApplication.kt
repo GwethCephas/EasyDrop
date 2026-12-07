@@ -2,6 +2,7 @@ package com.cephcoding.easydrop
 
 import android.app.Application
 import com.cephcoding.easydrop.di.appModule
+import com.cephcoding.easydrop.di.mediaModule
 import com.cephcoding.easydrop.core.datastore.datastoreModule
 import com.cephcoding.easydrop.core.network.di.networkModule
 import com.cephcoding.easydrop.core.transfer.di.transferModule
@@ -20,7 +21,7 @@ class EasyDropApplication : Application() {
         startKoin {
             androidLogger()
             androidContext(this@EasyDropApplication)
-            modules(datastoreModule, networkModule, transferModule, appModule)
+            modules(datastoreModule, networkModule, transferModule, mediaModule, appModule)
         }
         // Must complete before any transfer is allowed to resume — reconciles persisted state
         // against what's actually on disk after a possible crash/process death.

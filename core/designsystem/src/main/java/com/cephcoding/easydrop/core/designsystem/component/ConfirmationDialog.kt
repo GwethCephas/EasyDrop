@@ -13,10 +13,12 @@ fun ConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    dismissLabel: String? = null
+    dismissLabel: String? = null,
+    leadingContent: (@Composable () -> Unit)? = null
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
+        icon = leadingContent,
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = {

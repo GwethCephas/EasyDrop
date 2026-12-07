@@ -31,6 +31,7 @@ import com.cephcoding.easydrop.core.designsystem.component.ErrorState
 import com.cephcoding.easydrop.core.designsystem.component.LoadingState
 import com.cephcoding.easydrop.core.designsystem.component.PhaseCrossfade
 import com.cephcoding.easydrop.core.designsystem.component.PrimaryButton
+import com.cephcoding.easydrop.core.designsystem.component.fileIconFor
 import com.cephcoding.easydrop.core.designsystem.theme.EasyDropSpacing
 import com.cephcoding.easydrop.core.designsystem.theme.extendedColors
 import com.cephcoding.easydrop.feature.transfer.formatFileSize
@@ -60,7 +61,13 @@ fun ReceiveModeScreen(
             confirmLabel = stringResource(R.string.incoming_transfer_accept),
             dismissLabel = stringResource(R.string.incoming_transfer_reject),
             onConfirm = { viewModel.acceptIncoming(request.transferId) },
-            onDismiss = { viewModel.rejectIncoming(request.transferId) }
+            onDismiss = { viewModel.rejectIncoming(request.transferId) },
+            leadingContent = {
+                Icon(
+                    imageVector = fileIconFor(request.metadata.mimeType),
+                    contentDescription = null
+                )
+            }
         )
     }
 

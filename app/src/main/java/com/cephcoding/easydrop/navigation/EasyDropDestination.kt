@@ -34,4 +34,10 @@ sealed interface EasyDropDestination {
 
     @Serializable
     data class TransferDetail(val transferId: String) : EasyDropDestination
+
+    @Serializable
+    data class ImageViewer(val transferId: String) : EasyDropDestination
+
+    @Serializable
+    data class VideoPlayer(val transferId: String) : EasyDropDestination
 }

@@ -28,6 +28,7 @@ fun FileRow(
     fileSizeLabel: String,
     modifier: Modifier = Modifier,
     icon: ImageVector = Icons.AutoMirrored.Filled.InsertDriveFile,
+    leadingContent: (@Composable () -> Unit)? = null,
     onRemove: (() -> Unit)? = null,
     trailingContent: @Composable (() -> Unit)? = null
 ) {
@@ -35,7 +36,11 @@ fun FileRow(
         modifier = modifier.fillMaxWidth().padding(vertical = EasyDropSpacing.small),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        if (leadingContent != null) {
+            leadingContent()
+        } else {
+            Icon(imageVector = icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
         Spacer(modifier = Modifier.width(EasyDropSpacing.small))
         Column(modifier = Modifier.weight(1f)) {
             Text(

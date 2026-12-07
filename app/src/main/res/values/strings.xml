@@ -89,13 +89,8 @@
     <string name="transfer_action_cancel">Cancel</string>
 
     <string name="transfer_detail_title">Transfer Details</string>
-    <string name="transfer_detail_file_name">File name</string>
-    <string name="transfer_detail_file_size">Size</string>
-    <string name="transfer_detail_peer">Device</string>
-    <string name="transfer_detail_status">Status</string>
     <string name="transfer_detail_failure_reason">Failure reason</string>
     <string name="transfer_detail_save">Save file</string>
-    <string name="transfer_detail_verified_message">File integrity verified (SHA-256 match).</string>
 
     <string name="transfer_state_queued">Queued</string>
     <string name="transfer_state_connecting">Connecting</string>
