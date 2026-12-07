@@ -10,6 +10,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -29,6 +30,7 @@ import com.cephcoding.easydrop.feature.mediaviewer.VideoPlayerScreen
 import com.cephcoding.easydrop.feature.nearbydevices.NearbyDevicesScreen
 import com.cephcoding.easydrop.feature.pairing.PairingScreen
 import com.cephcoding.easydrop.feature.receive.ReceiveModeScreen
+import com.cephcoding.easydrop.feature.splash.SplashScreen
 import com.cephcoding.easydrop.feature.transferdetail.TransferDetailScreen
 import com.cephcoding.easydrop.feature.transfermanager.TransferManagerScreen
 import com.cephcoding.easydrop.media.toExternalViewUri
@@ -75,9 +77,13 @@ fun EasyDropNavHost(
 
     NavHost(
         navController = navController,
-        startDestination = EasyDropDestination.Home,
+        startDestination = EasyDropDestination.Splash,
         enterTransition = {
-            slideInHorizontally(animationSpec = offsetSpec) { it / 4 } + fadeIn(animationSpec = fadeSpec)
+            if (initialState.destination.hasRoute<EasyDropDestination.Splash>()) {
+                fadeIn(animationSpec = fadeSpec)
+            } else {
+                slideInHorizontally(animationSpec = offsetSpec) { it / 4 } + fadeIn(animationSpec = fadeSpec)
+            }
         },
         exitTransition = {
             slideOutHorizontally(animationSpec = offsetSpec) { -it / 4 } + fadeOut(animationSpec = fadeSpec)
@@ -89,6 +95,15 @@ fun EasyDropNavHost(
             slideOutHorizontally(animationSpec = offsetSpec) { it / 4 } + fadeOut(animationSpec = fadeSpec)
         }
     ) {
+        composable<EasyDropDestination.Splash> {
+            SplashScreen(
+                onFinished = {
+                    navController.navigate(EasyDropDestination.Home) {
+                        popUpTo(EasyDropDestination.Splash) { inclusive = true }
+                    }
+                }
+            )
+        }
         composable<EasyDropDestination.Home> {
             HomeScreen(
                 onNavigateToFeature = { feature ->

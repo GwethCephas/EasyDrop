@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 
 sealed interface EasyDropDestination {
     @Serializable
+    data object Splash : EasyDropDestination
+
+    @Serializable
     data object Home : EasyDropDestination
 
     @Serializable

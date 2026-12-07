@@ -19,6 +19,7 @@ mockk = "1.14.11"
 turbine = "1.2.1"
 
 desugarJdkLibs = "2.1.5"
+coreSplashscreen = "1.2.0"
 
 # Reserved for later milestones (not yet consumed by any module)
 room = "2.8.5"
@@ -76,6 +77,8 @@ turbine = { group = "app.cash.turbine", name = "turbine", version.ref = "turbine
 
 # Core library desugaring (java.util.Base64 etc. on minSdk 24)
 android-desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugarJdkLibs" }
+
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "coreSplashscreen" }
 
 # Room (transfer persistence milestone)
 androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }

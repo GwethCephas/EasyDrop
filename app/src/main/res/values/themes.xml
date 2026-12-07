@@ -2,4 +2,10 @@
 <resources>
 
     <style name="Theme.EasyDrop" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <style name="Theme.EasyDrop.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_drop</item>
+        <item name="postSplashScreenTheme">@style/Theme.EasyDrop</item>
+    </style>
 </resources>
