@@ -52,10 +52,30 @@ class TransferReconciler(
         if (transfer.direction == TransferDirection.RECEIVE) {
             val reconciled = reconcileReceiveStaging(transfer)
             if (!reconciled) return // already moved to FAILED
+            resumeReceiveAfterReconciliation(transfer, alreadyInterrupted)
+            return
         }
         if (!alreadyInterrupted) {
             markInterrupted(transfer)
         }
+    }
+
+    /**
+     * Unlike SEND — where resuming re-opens an outbound connection, something worth gating behind
+     * an explicit user/engine action — resuming a RECEIVE transfer only flips a local flag and
+     * starts nothing: there's no connection to open, no consent to re-ask (an un-accepted transfer
+     * never reaches this method; see [reconcile]'s AWAITING_ACCEPTANCE branch). Stopping at
+     * INTERRUPTED and waiting for a caller to invoke [com.cephcoding.easydrop.core.transfer.engine.TransferEngine.resume]
+     * left incoming transfers permanently stuck after a receiver-side restart: the sender's own
+     * resume attempts re-query this device's `/transfer/create`, which just echoes back whatever
+     * state this row is actually in — echoing INTERRUPTED forever, since nothing here ever moved it
+     * off that state. Carrying it straight through to TRANSFERRING is what makes the sender's
+     * reconnect-and-resume converge instead of stalling.
+     */
+    private suspend fun resumeReceiveAfterReconciliation(transfer: Transfer, alreadyInterrupted: Boolean) {
+        if (!alreadyInterrupted && !repository.transitionState(transfer.transferId, TransferState.INTERRUPTED)) return
+        if (!repository.transitionState(transfer.transferId, TransferState.RETRYING)) return
+        repository.transitionState(transfer.transferId, TransferState.TRANSFERRING)
     }
 
     /** Returns false if the transfer was failed outright (missing staging data). */

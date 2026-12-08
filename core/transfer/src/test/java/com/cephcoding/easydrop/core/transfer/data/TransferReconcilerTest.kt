@@ -52,7 +52,7 @@ class TransferReconcilerTest {
     )
 
     @Test
-    fun `receive transfer with extra unacknowledged bytes is truncated down to committed length`() = runTest {
+    fun `receive transfer with extra unacknowledged bytes is truncated down to committed length and made ready to accept chunks again`() = runTest {
         val staging = tempFolder.newFile("t1.part")
         staging.writeBytes(ByteArray(5000)) // on-disk bytes from a chunk that was fsync'd but never DB-committed
 
@@ -61,11 +61,13 @@ class TransferReconcilerTest {
         reconciler.reconcile()
 
         assertEquals(4096L, staging.length())
-        assertEquals(TransferState.INTERRUPTED, repository.find("t1")!!.state)
+        // RECEIVE transfers carry straight through to TRANSFERRING once the staging file is known
+        // consistent — nothing to drive and nothing for the user to re-approve, unlike SEND.
+        assertEquals(TransferState.TRANSFERRING, repository.find("t1")!!.state)
     }
 
     @Test
-    fun `receive transfer with fewer bytes on disk than committed clamps progress down, never up`() = runTest {
+    fun `receive transfer with fewer bytes on disk than committed clamps progress down, never up, and resumes`() = runTest {
         val staging = tempFolder.newFile("t1.part")
         staging.writeBytes(ByteArray(1024)) // DB over-claims relative to reality — must never happen given write ordering, but handled defensively
 
@@ -74,11 +76,11 @@ class TransferReconcilerTest {
         reconciler.reconcile()
 
         assertEquals(listOf(Triple("t1", 1024L, 1)), repository.forceProgressCalls)
-        assertEquals(TransferState.INTERRUPTED, repository.find("t1")!!.state)
+        assertEquals(TransferState.TRANSFERRING, repository.find("t1")!!.state)
     }
 
     @Test
-    fun `receive transfer with matching committed bytes and file length is left untouched`() = runTest {
+    fun `receive transfer with matching committed bytes and file length is left untouched and resumes`() = runTest {
         val staging = tempFolder.newFile("t1.part")
         staging.writeBytes(ByteArray(4096))
 
@@ -88,7 +90,7 @@ class TransferReconcilerTest {
 
         assertTrue(repository.forceProgressCalls.isEmpty())
         assertEquals(4096L, staging.length())
-        assertEquals(TransferState.INTERRUPTED, repository.find("t1")!!.state)
+        assertEquals(TransferState.TRANSFERRING, repository.find("t1")!!.state)
     }
 
     @Test
@@ -175,7 +177,7 @@ class TransferReconcilerTest {
     }
 
     @Test
-    fun `already interrupted receive transfer still has its staging file reconciled`() = runTest {
+    fun `already interrupted receive transfer still has its staging file reconciled and resumes`() = runTest {
         val staging = tempFolder.newFile("t1.part")
         staging.writeBytes(ByteArray(5000))
 
@@ -184,5 +186,30 @@ class TransferReconcilerTest {
         reconciler.reconcile()
 
         assertEquals(4096L, staging.length())
+        assertEquals(TransferState.TRANSFERRING, repository.find("t1")!!.state)
+    }
+
+    @Test
+    fun `receive transfer recovery goes through INTERRUPTED and RETRYING on its way back to TRANSFERRING, same as an explicit resume would`() = runTest {
+        val staging = tempFolder.newFile("t1.part")
+        staging.writeBytes(ByteArray(4096))
+
+        repository.seed(transfer(committedBytes = 4096L, stagingPath = staging.path))
+
+        reconciler.reconcile()
+
+        assertEquals(
+            listOf("t1" to TransferState.INTERRUPTED, "t1" to TransferState.RETRYING, "t1" to TransferState.TRANSFERRING),
+            repository.transitionCalls
+        )
+    }
+
+    @Test
+    fun `an un-accepted receive transfer is left INTERRUPTED, not silently resumed without the user's consent`() = runTest {
+        repository.seed(transfer(id = "pending", state = TransferState.AWAITING_ACCEPTANCE))
+
+        reconciler.reconcile()
+
+        assertEquals(TransferState.INTERRUPTED, repository.find("pending")!!.state)
     }
 }

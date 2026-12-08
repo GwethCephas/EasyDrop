@@ -40,6 +40,7 @@ import java.io.RandomAccessFile
 import java.util.Base64
 import kotlin.random.Random
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -138,17 +139,21 @@ class TransferEngineTest {
         }
     }
 
-    /** Like [autoAccept] but keeps accepting every new incoming request for as long as it runs, for tests with multiple concurrent files. */
+    /**
+     * Like [autoAccept] but keeps accepting every new incoming request for as long as it runs, for
+     * tests with multiple concurrent files. Reacts to every emission via [kotlinx.coroutines.flow.collect]
+     * rather than polling on a delay loop — with several concurrent sends already competing for the
+     * single-threaded test dispatcher, a tight poll loop here measurably starved the real work and
+     * made the test flaky under load (occasional 15s timeouts with nothing actually stuck, just slow).
+     */
     private fun kotlinx.coroutines.CoroutineScope.autoAcceptAll(receiverRepository: FakeTransferRepository) = launch {
         val accepted = mutableSetOf<String>()
-        while (true) {
-            val incoming = receiverRepository.observeActive().first()
-                .filter { it.direction == TransferDirection.RECEIVE && it.state == TransferState.AWAITING_ACCEPTANCE && it.transferId !in accepted }
+        receiverRepository.observeActive().collect { list ->
+            val incoming = list.filter { it.direction == TransferDirection.RECEIVE && it.state == TransferState.AWAITING_ACCEPTANCE && it.transferId !in accepted }
             for (pending in incoming) {
                 receiverRepository.transitionState(pending.transferId, TransferState.TRANSFERRING)
                 accepted += pending.transferId
             }
-            delay(10)
         }
     }
 
@@ -453,11 +458,13 @@ class TransferEngineTest {
         val acceptJob = autoAcceptAll(receiverRepository)
         val activeStates = setOf(TransferState.CONNECTING, TransferState.AWAITING_ACCEPTANCE, TransferState.TRANSFERRING, TransferState.VERIFYING)
         var maxObservedConcurrency = 0
+        // Reacts to every state change instead of polling on a delay loop — both more precise (it
+        // can't miss a spike between polls) and avoids the dispatcher contention a tight poll loop
+        // caused here (see autoAcceptAll's doc comment for the flakiness this produced).
         val watcherJob = launch {
-            while (true) {
-                val activeCount = senderRepository.observeAll().first().count { it.state in activeStates }
+            senderRepository.observeAll().collect { list ->
+                val activeCount = list.count { it.state in activeStates }
                 if (activeCount > maxObservedConcurrency) maxObservedConcurrency = activeCount
-                delay(5)
             }
         }
 
@@ -732,9 +739,11 @@ class TransferEngineTest {
 
         // "Restart": a real receiver-side TransferEngine (not a bare TransferReconciler) wired to
         // the same repository and staging dir — the only two things a real device restart actually
-        // preserves. initialize() alone only reconciles; a RECEIVE-direction row stays INTERRUPTED
-        // until something — a user action or this engine's own resume() — explicitly puts it back
-        // to TRANSFERRING, exactly like the SEND side needs an explicit resume() too.
+        // preserves. initialize() awaits reconcile() synchronously, and TransferReconciler now
+        // carries a reconciled RECEIVE row straight through to TRANSFERRING on its own — no second
+        // manual resume() call needed, which is exactly the fix for the gap this test originally
+        // uncovered (a receiver row stuck at INTERRUPTED forever, with nothing — not even an
+        // explicit resume() from here — able to un-stick it before that fix landed).
         val receiverEngine = TransferEngine(
             repository = receiverRepository,
             reconciler = TransferReconciler(receiverRepository),
@@ -748,21 +757,7 @@ class TransferEngineTest {
         receiverEngine.initialize()
 
         assertEquals(committedBeforeCrash, stagingFile.length())
-        assertEquals(TransferState.INTERRUPTED, receiverRepository.find(transfer.transferId)!!.state)
-
-        receiverEngine.resume(transfer.transferId)
-        // resume() dispatches onto the engine's own scope and returns immediately — await the
-        // actual transition rather than asserting right away, same as every other async engine
-        // call in this file (e.g. pause()'s "let the cancelled job's invokeOnCompletion actually
-        // free the activeJobs slot" above). Critical to do this *before* driving the sender's own
-        // resume() below: if the sender's idempotent create() races ahead and observes the receiver
-        // still at INTERRUPTED, it adopts that state itself and gets permanently stuck (INTERRUPTED
-        // has no automatic path back to AWAITING_ACCEPTANCE/TRANSFERRING on the sender side).
-        withTimeout(2_000) {
-            receiverRepository.observeAll().first { list ->
-                list.any { it.transferId == transfer.transferId && it.state == TransferState.TRANSFERRING }
-            }
-        }
+        assertEquals(TransferState.TRANSFERRING, receiverRepository.find(transfer.transferId)!!.state)
 
         val portB = startReceiver(sessionStore, receiverRepository)
         assertTrue(portB != portA)
