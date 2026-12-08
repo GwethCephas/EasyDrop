@@ -35,23 +35,23 @@ network, the file never leaves the local network.
 
 ## Features
 
-- 🔗 **Local-network discovery** — NSD/mDNS-based device discovery, with a manual
+- **Local-network discovery** — NSD/mDNS-based device discovery, with a manual
   IP-address fallback when discovery doesn't find the other device.
-- 🔒 **PIN-verified pairing** — a lightweight challenge/response handshake before any
+- **PIN-verified pairing** — a lightweight challenge/response handshake before any
   file data moves, with a bearer-token-authenticated session for everything after.
-- 📦 **Chunked, resumable transfers** — large files are split into configurable chunks;
+- **Chunked, resumable transfers** — large files are split into configurable chunks;
   an interrupted transfer resumes from the receiver's own authoritative progress, never
   retransmitting data that already landed.
-- ✅ **End-to-end integrity verification** — every file is SHA-256 hashed by the sender
+- **End-to-end integrity verification** — every file is SHA-256 hashed by the sender
   and re-verified by the receiver before it's ever shown as complete.
-- 💥 **Crash & restart recovery** — a `TransferReconciler` runs at startup and
+- **Crash & restart recovery** — a `TransferReconciler` runs at startup and
   reconciles any in-flight transfer against what's actually on disk, truncating
   uncommitted bytes left behind by a crash and picking the transfer back up safely.
-- 📊 **Transfer management UI** — queue multiple files, pause/resume/cancel
+- **Transfer management UI** — queue multiple files, pause/resume/cancel
   individually, and review full transfer history.
-- 🖼️ **Built-in media viewer** — preview received images and videos without leaving
+- **Built-in media viewer** — preview received images and videos without leaving
   the app.
-- 🌓 **Material 3 design system** — a shared, themeable component library used across
+- **Material 3 design system** — a shared, themeable component library used across
   every screen (light/dark, dynamic color where available).
 
 ## Screenshots
