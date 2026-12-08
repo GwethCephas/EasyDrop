@@ -18,6 +18,7 @@ class FakeTransferRepository : TransferRepository {
 
     val forceProgressCalls = mutableListOf<Triple<String, Long, Int>>()
     val transitionCalls = mutableListOf<Pair<String, TransferState>>()
+    val commitChunkCalls = mutableListOf<Pair<String, Long>>()
 
     fun seed(transfer: Transfer) {
         state.value = state.value + (transfer.transferId to transfer)
@@ -37,6 +38,7 @@ class FakeTransferRepository : TransferRepository {
     override suspend fun commitChunk(transferId: String, committedBytes: Long, committedChunkCount: Int): Boolean {
         val current = state.value[transferId] ?: return false
         if (current.state != TransferState.TRANSFERRING) return false
+        commitChunkCalls += transferId to committedBytes
         state.value = state.value + (transferId to current.copy(committedBytes = committedBytes))
         return true
     }
