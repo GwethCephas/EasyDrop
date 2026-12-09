@@ -7,13 +7,6 @@ same local network pair directly with each other — no internet connection, no 
 upload, no account, and no file-size cap — and transfer files straight over the local
 network with resumable, integrity-checked delivery.
 
-<p align="center">
-  <img src="docs/screenshots/splash.jpeg" width="200" alt="Splash screen" />
-  <img src="docs/screenshots/home.jpeg" width="200" alt="Home screen" />
-  <img src="docs/screenshots/nearby-devices.jpeg" width="200" alt="Nearby devices discovery" />
-  <img src="docs/screenshots/receive.jpeg" width="200" alt="Receive screen" />
-</p>
-
 ## What it does
 
 1. **Discover** — one device turns on *Receive*; the other opens *Nearby Devices*,
